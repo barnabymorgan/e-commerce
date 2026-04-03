@@ -1,0 +1,97 @@
+version: 2
+
+sources:
+  - name: olist
+    description: >
+      Brazilian E-Commerce dataset from Olist (Kaggle).
+      Contains ~100k orders from 2016–2018 across multiple sellers and marketplaces.
+      Loaded into DuckDB via setup.py from raw CSV files.
+    schema: raw
+    tables:
+      - name: orders
+        description: "Core orders table. Each row is a unique order placed on the Olist platform."
+        columns:
+          - name: order_id
+            description: "Unique identifier for each order."
+          - name: customer_id
+            description: "Foreign key to the customers table. Note: this is a session-level ID, not a true unique customer identifier."
+          - name: order_status
+            description: "Order lifecycle status (e.g. delivered, shipped, canceled)."
+          - name: order_purchase_timestamp
+            description: "Timestamp when the customer placed the order."
+
+      - name: order_items
+        description: "Line-item detail for each order. One order can have multiple items from different sellers."
+        columns:
+          - name: order_id
+            description: "Foreign key to orders."
+          - name: order_item_id
+            description: "Sequential item number within an order."
+          - name: product_id
+            description: "Foreign key to products."
+          - name: seller_id
+            description: "Foreign key to sellers."
+          - name: price
+            description: "Item price in BRL."
+          - name: freight_value
+            description: "Freight cost for this item in BRL."
+
+      - name: customers
+        description: >
+          Customer records. Important: customer_id is per-order (session-level).
+          Use customer_unique_id to identify repeat customers across orders.
+        columns:
+          - name: customer_id
+            description: "Session-level customer ID (one per order)."
+          - name: customer_unique_id
+            description: "True unique customer identifier — use this for LTV and cohort analysis."
+          - name: customer_zip_code_prefix
+            description: "First 5 digits of customer zip code."
+          - name: customer_city
+            description: "Customer city name."
+          - name: customer_state
+            description: "Customer state abbreviation."
+
+      - name: products
+        description: "Product catalogue. Includes category and physical dimensions."
+        columns:
+          - name: product_id
+            description: "Unique product identifier."
+          - name: product_category_name
+            description: "Product category in Portuguese."
+
+      - name: payments
+        description: "Payment details per order. An order can be split across multiple payment methods."
+        columns:
+          - name: order_id
+            description: "Foreign key to orders."
+          - name: payment_sequential
+            description: "Sequential payment number for multi-payment orders."
+          - name: payment_type
+            description: "Payment method (credit_card, boleto, voucher, debit_card)."
+          - name: payment_installments
+            description: "Number of installments chosen by customer."
+          - name: payment_value
+            description: "Value of this payment in BRL."
+
+      - name: reviews
+        description: "Customer reviews per order. One review per order."
+        columns:
+          - name: review_id
+            description: "Unique review identifier."
+          - name: order_id
+            description: "Foreign key to orders."
+          - name: review_score
+            description: "Rating from 1 to 5."
+          - name: review_creation_date
+            description: "Date the review was submitted."
+
+      - name: sellers
+        description: "Seller information including location."
+        columns:
+          - name: seller_id
+            description: "Unique seller identifier."
+          - name: seller_city
+            description: "Seller city."
+          - name: seller_state
+            description: "Seller state abbreviation."

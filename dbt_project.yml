@@ -1,0 +1,43 @@
+name: 'ecommerce_analytics'
+version: '1.0.0'
+config-version: 2
+
+profile: 'ecommerce_analytics'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  ecommerce_analytics:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: marts
+      finance:
+        +tags: ['finance']
+      customer:
+        +tags: ['customer']
+      product:
+        +tags: ['product']
+      marketing:
+        +tags: ['marketing']
+      trading:
+        +tags: ['trading', 'clothing']
+      operations:
+        +tags: ['operations', 'clothing']
+
+seeds:
+  ecommerce_analytics:
+    +schema: reference

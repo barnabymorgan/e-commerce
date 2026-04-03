@@ -205,3 +205,30 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+package-lock.yml
+
+# DuckDB
+*.duckdb
+*.duckdb.wal
+
+# Raw data (too large for git — download from Kaggle)
+raw_data/*.csv
+
+# Python
+__pycache__/
+*.pyc
+ecom-venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

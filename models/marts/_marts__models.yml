@@ -1,0 +1,158 @@
+version: 2
+
+models:
+  # ── Finance ──────────────────────────────────────
+  - name: mart_finance__daily_revenue
+    description: >
+      Daily revenue and trading metrics. Includes GMV, AOV, order counts,
+      rolling 30-day averages, and cumulative totals. Excludes canceled
+      and unavailable orders.
+    columns:
+      - name: order_date
+        description: "Primary key — calendar date."
+        tests:
+          - unique
+          - not_null
+      - name: gmv
+        description: "Gross Merchandise Value: total order value including freight."
+        tests:
+          - not_null
+      - name: aov
+        description: "Average Order Value: GMV / order_count."
+      - name: rolling_30d_gmv
+        description: "30-day rolling average of daily GMV for trend analysis."
+
+  # ── Customer ─────────────────────────────────────
+  - name: mart_customer__ltv
+    description: >
+      Customer lifetime value and segmentation.
+      Grain: one row per customer_unique_id.
+      Segments: champion (3+ orders), repeat (2), one_time (1).
+      Revenue tiers: high (500+), medium (150+), low (<150).
+    columns:
+      - name: customer_unique_id
+        description: "Primary key — true unique customer identifier."
+        tests:
+          - not_null
+      - name: lifetime_revenue
+        description: "Total revenue across all orders in BRL."
+        tests:
+          - not_null
+      - name: customer_segment
+        description: "Behavioural segment based on order frequency."
+        tests:
+          - accepted_values:
+              values: ['champion', 'repeat', 'one_time']
+      - name: acquisition_cohort
+        description: "Month of first purchase, truncated to month start."
+        tests:
+          - not_null
+
+  # ── Product ──────────────────────────────────────
+  - name: mart_product__performance
+    description: >
+      Product category performance. Revenue, volume, review quality,
+      and revenue concentration per category. Excludes canceled orders.
+    columns:
+      - name: category_name
+        description: "Primary key — product category (Portuguese)."
+        tests:
+          - unique
+          - not_null
+      - name: total_revenue
+        description: "Total category revenue (product + freight) in BRL."
+      - name: revenue_rank
+        description: "Rank by total revenue (1 = highest)."
+        tests:
+          - not_null
+
+  # ── Marketing ────────────────────────────────────
+  - name: mart_marketing__cohorts
+    description: >
+      Monthly cohort retention analysis. Each row represents a
+      (cohort × months_since_acquisition) combination. Use for
+      retention curves, repeat purchase analysis, and cohort LTV.
+    columns:
+      - name: acquisition_cohort
+        description: "Month the cohort was acquired."
+        tests:
+          - not_null
+      - name: months_since_acquisition
+        description: "Number of months after the cohort's acquisition month."
+        tests:
+          - not_null
+      - name: cohort_size
+        description: "Number of unique customers acquired in the cohort month."
+      - name: retention_rate
+        description: "Fraction of cohort still active in this period."
+
+  # ── Trading (Clothing-Specific) ─────────────────
+  - name: mart_trading__seasonal_performance
+    description: >
+      Seasonal collection performance by department. This is how clothing brands
+      think about time — in SS/AW collections, not calendar months.
+      Grain: one row per (collection_tag × department).
+      Includes season-over-season growth rates, margin estimates, and revenue share.
+    columns:
+      - name: collection_tag
+        description: "Season collection code (e.g. SS17, AW18)."
+        tests:
+          - not_null
+      - name: department
+        description: "Clothing department (menswear, womenswear, accessories, etc)."
+        tests:
+          - not_null
+      - name: total_revenue
+        description: "Total revenue for this department in this collection."
+      - name: revenue_growth_rate
+        description: "Season-over-season revenue growth vs same season prior year."
+      - name: margin_rate
+        description: "Estimated gross margin rate based on category mapping."
+
+  # ── Operations (Returns) ────────────────────────
+  - name: mart_operations__returns
+    description: >
+      Returns analysis by department and delivery experience.
+      Clothing e-commerce has 20-40% return rates — every point matters.
+      Grain: one row per (department × collection_season).
+      Uses order cancellation as a return proxy (production would use Shopify refund data).
+    columns:
+      - name: department
+        description: "Clothing department."
+        tests:
+          - not_null
+      - name: return_rate
+        description: "Proportion of units returned (canceled/unavailable)."
+      - name: lost_margin_from_returns
+        description: "Estimated margin destroyed by returns in BRL."
+      - name: return_rate_late_delivery
+        description: "Return rate for late-delivered orders — tests the hypothesis that late delivery drives returns."
+      - name: recoverable_revenue_estimate
+        description: "Revenue recoverable if this department matched the best-performing department's return rate."
+
+  # ── Finance (International Markets) ─────────────
+  - name: mart_finance__market_performance
+    description: >
+      Market-level monthly performance. Passenger grew international sales
+      from 1% to 40% in two years — this model tracks that trajectory.
+      Grain: one row per (market_region × month).
+      Includes MoM/YoY growth, international revenue share, and delivery quality by market.
+    columns:
+      - name: market_region
+        description: "Market region code."
+        tests:
+          - not_null
+      - name: order_month
+        description: "Truncated month."
+        tests:
+          - not_null
+      - name: gmv
+        description: "Gross Merchandise Value for this market in this month."
+      - name: gmv_share
+        description: "This market's share of total GMV in the month."
+      - name: international_revenue_share
+        description: "Proportion of total revenue from international markets."
+      - name: mom_growth_rate
+        description: "Month-over-month GMV growth rate."
+      - name: yoy_growth_rate
+        description: "Year-over-year GMV growth rate."
