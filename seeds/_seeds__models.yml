@@ -1,0 +1,51 @@
+version: 2
+
+seeds:
+  - name: seed_category_mapping
+    description: >
+      Maps Olist product categories to clothing-relevant dimensions.
+
+      Design decision: The Olist dataset uses generic e-commerce categories, but for this
+      project we map them to the kind of departments and seasonal tags an outdoor DTC brand
+      like Passenger would use. This simulates having a product information management (PIM)
+      system that tags every product with a department, collection season, and target margin.
+
+      In production at Passenger, this would come from Shopify product metafields or a PIM
+      system rather than a seed file.
+    columns:
+      - name: category_name
+        description: "Original Olist category (Portuguese). Join key to stg_olist__products."
+        tests:
+          - unique
+          - not_null
+      - name: department
+        description: "Mapped department: menswear, womenswear, activewear, footwear, accessories, outdoor_gear, homeware, electronics, lifestyle, beauty, kidswear, travel_accessories."
+      - name: collection_season
+        description: "Season tag: spring_summer, autumn_winter, or all_season."
+      - name: is_seasonal
+        description: "Whether this category has seasonal demand patterns."
+      - name: typical_margin_pct
+        description: "Indicative gross margin percentage for this department. Used for margin analysis."
+
+  - name: seed_market_mapping
+    description: >
+      Maps customer states to market regions, simulating Passenger's international
+      market structure. Passenger grew international sales from 1% to 40% of revenue
+      in two years — this model enables that kind of market-level analysis.
+
+      In production, market would come from Shopify's Markets configuration
+      or the order's shipping country.
+    columns:
+      - name: state
+        description: "Customer state code. Join key to stg_olist__customers."
+        tests:
+          - unique
+          - not_null
+      - name: market_region
+        description: "Market region code: domestic, europe, north_america, apac, rest_of_world."
+      - name: market_name
+        description: "Human-readable market name for dashboard display."
+      - name: currency_code
+        description: "Settlement currency for this market."
+      - name: is_domestic
+        description: "Whether this is the home market."

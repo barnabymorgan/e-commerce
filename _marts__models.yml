@@ -1,0 +1,785 @@
+version: 2
+
+models:
+  # ══════════════════════════════════════════════════════
+  # FINANCE — Daily Revenue
+  # ══════════════════════════════════════════════════════
+  - name: mart_finance__daily_revenue
+    description: >
+      Daily revenue and trading metrics. Includes GMV, AOV, order counts,
+      rolling 30-day averages, and cumulative totals. Excludes canceled
+      and unavailable orders.
+    meta:
+      label: "Trading - Daily Revenue"
+      order_fields_by: "label"
+    columns:
+      - name: order_date
+        description: "Primary key — calendar date."
+        tests:
+          - unique
+          - not_null
+        meta:
+          dimension:
+            type: date
+            label: "Order Date"
+            time_intervals: ['DAY', 'WEEK', 'MONTH', 'QUARTER', 'YEAR']
+      - name: order_count
+        description: "Number of orders placed on this day."
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_orders:
+              type: sum
+              label: "Total Orders"
+            avg_daily_orders:
+              type: average
+              label: "Avg Daily Orders"
+              round: 0
+      - name: gmv
+        description: "Gross Merchandise Value: total order value including freight."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_gmv:
+              type: sum
+              label: "Total GMV"
+              format: "gbp"
+              round: 2
+            avg_daily_gmv:
+              type: average
+              label: "Avg Daily GMV"
+              format: "gbp"
+              round: 2
+      - name: product_revenue
+        description: "Revenue from products only (excl. freight)."
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_product_revenue:
+              type: sum
+              label: "Product Revenue"
+              format: "gbp"
+      - name: freight_revenue
+        description: "Revenue from shipping/freight."
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_freight_revenue:
+              type: sum
+              label: "Freight Revenue"
+              format: "gbp"
+      - name: aov
+        description: "Average Order Value: GMV / order_count."
+        meta:
+          metrics:
+            avg_aov:
+              type: average
+              label: "Average Order Value"
+              format: "gbp"
+              round: 2
+      - name: unique_customers
+        description: "Distinct customers ordering on this day."
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_unique_customers:
+              type: sum
+              label: "Unique Customers"
+      - name: rolling_30d_gmv
+        description: "30-day rolling average of daily GMV for trend analysis."
+        meta:
+          metrics:
+            latest_rolling_30d_gmv:
+              type: max
+              label: "Latest 30-Day Avg GMV"
+              format: "gbp"
+      - name: avg_review_score
+        description: "Average customer review score for orders on this day."
+        meta:
+          metrics:
+            avg_review:
+              type: average
+              label: "Avg Review Score"
+              round: 2
+      - name: on_time_delivery_rate
+        description: "Proportion of orders delivered on or before estimate."
+        meta:
+          metrics:
+            avg_on_time_rate:
+              type: average
+              label: "On-Time Delivery Rate"
+              format: "percent"
+              round: 1
+      - name: items_sold
+        description: "Total items sold on this day."
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_items_sold:
+              type: sum
+              label: "Total Items Sold"
+
+  # ══════════════════════════════════════════════════════
+  # CUSTOMER — Lifetime Value
+  # ══════════════════════════════════════════════════════
+  - name: mart_customer__ltv
+    description: >
+      Customer lifetime value and segmentation.
+      Grain: one row per customer_unique_id.
+      Segments: champion (3+ orders), repeat (2), one_time (1).
+      Revenue tiers: high (500+), medium (150+), low (<150).
+    meta:
+      label: "Customer - Lifetime Value"
+    columns:
+      - name: customer_unique_id
+        description: "Primary key — true unique customer identifier."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: string
+            label: "Customer ID"
+            hidden: true
+          metrics:
+            total_customers:
+              type: count_distinct
+              label: "Total Customers"
+      - name: lifetime_revenue
+        description: "Total revenue across all orders in BRL."
+        tests:
+          - not_null
+        meta:
+          metrics:
+            avg_ltv:
+              type: average
+              label: "Average Customer LTV"
+              format: "gbp"
+              round: 2
+            median_ltv:
+              type: median
+              label: "Median Customer LTV"
+              format: "gbp"
+            total_lifetime_revenue:
+              type: sum
+              label: "Total Lifetime Revenue"
+              format: "gbp"
+      - name: lifetime_order_count
+        description: "Total orders placed by this customer."
+        meta:
+          metrics:
+            avg_orders_per_customer:
+              type: average
+              label: "Avg Orders Per Customer"
+              round: 1
+      - name: customer_segment
+        description: "Behavioural segment based on order frequency."
+        tests:
+          - accepted_values:
+              values: ['champion', 'repeat', 'one_time']
+        meta:
+          dimension:
+            type: string
+            label: "Customer Segment"
+      - name: revenue_tier
+        description: "Revenue tier: high, medium, low."
+        meta:
+          dimension:
+            type: string
+            label: "Revenue Tier"
+      - name: acquisition_cohort
+        description: "Month of first purchase, truncated to month start."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: date
+            label: "Acquisition Cohort"
+            time_intervals: ['MONTH', 'QUARTER', 'YEAR']
+      - name: avg_order_value
+        description: "Average order value for this customer."
+        meta:
+          metrics:
+            avg_customer_aov:
+              type: average
+              label: "Avg Customer AOV"
+              format: "gbp"
+              round: 2
+      - name: avg_review_score
+        description: "Average review score given by this customer."
+        meta:
+          metrics:
+            avg_customer_review:
+              type: average
+              label: "Avg Customer Review"
+              round: 2
+      - name: current_state
+        description: "Customer's most recent state."
+        meta:
+          dimension:
+            type: string
+            label: "Customer State"
+      - name: avg_days_to_deliver
+        description: "Average delivery time for this customer."
+        meta:
+          metrics:
+            avg_delivery_days:
+              type: average
+              label: "Avg Delivery Days"
+              round: 1
+
+  # ══════════════════════════════════════════════════════
+  # PRODUCT — Category Performance
+  # ══════════════════════════════════════════════════════
+  - name: mart_product__performance
+    description: >
+      Product category performance. Revenue, volume, review quality,
+      and revenue concentration per category. Excludes canceled orders.
+    meta:
+      label: "Product - Category Performance"
+    columns:
+      - name: category_name
+        description: "Primary key — product category (Portuguese)."
+        tests:
+          - unique
+          - not_null
+        meta:
+          dimension:
+            type: string
+            label: "Product Category"
+      - name: total_items_sold
+        description: "Total units sold in this category."
+        meta:
+          metrics:
+            sum_items_sold:
+              type: sum
+              label: "Total Items Sold"
+      - name: total_orders
+        description: "Total orders containing this category."
+        meta:
+          metrics:
+            sum_orders:
+              type: sum
+              label: "Total Orders"
+      - name: unique_products
+        description: "Number of distinct products in this category."
+        meta:
+          metrics:
+            sum_unique_products:
+              type: sum
+              label: "Unique SKUs"
+      - name: total_revenue
+        description: "Total category revenue (product + freight) in BRL."
+        meta:
+          metrics:
+            sum_revenue:
+              type: sum
+              label: "Total Revenue"
+              format: "gbp"
+      - name: total_product_revenue
+        description: "Product revenue only (excl. freight)."
+        meta:
+          metrics:
+            sum_product_revenue:
+              type: sum
+              label: "Product Revenue"
+              format: "gbp"
+      - name: revenue_share
+        description: "This category's share of total revenue."
+        meta:
+          metrics:
+            avg_revenue_share:
+              type: average
+              label: "Avg Revenue Share"
+              format: "percent"
+      - name: avg_item_price
+        description: "Average unit price in this category."
+        meta:
+          metrics:
+            avg_price:
+              type: average
+              label: "Avg Item Price"
+              format: "gbp"
+              round: 2
+      - name: avg_review_score
+        description: "Average review score for this category."
+        meta:
+          metrics:
+            avg_review:
+              type: average
+              label: "Avg Review Score"
+              round: 2
+      - name: positive_review_rate
+        description: "Proportion of reviews scoring 4 or 5."
+        meta:
+          metrics:
+            avg_positive_rate:
+              type: average
+              label: "Positive Review Rate"
+              format: "percent"
+      - name: revenue_rank
+        description: "Rank by total revenue (1 = highest)."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: number
+            label: "Revenue Rank"
+
+  # ══════════════════════════════════════════════════════
+  # MARKETING — Cohort Retention
+  # ══════════════════════════════════════════════════════
+  - name: mart_marketing__cohorts
+    description: >
+      Monthly cohort retention analysis. Each row represents a
+      (cohort × months_since_acquisition) combination. Use for
+      retention curves, repeat purchase analysis, and cohort LTV.
+    meta:
+      label: "Marketing - Cohort Retention"
+    columns:
+      - name: acquisition_cohort
+        description: "Month the cohort was acquired."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: date
+            label: "Acquisition Cohort"
+            time_intervals: ['MONTH', 'QUARTER', 'YEAR']
+      - name: months_since_acquisition
+        description: "Number of months after the cohort's acquisition month."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: number
+            label: "Months Since Acquisition"
+      - name: cohort_size
+        description: "Number of unique customers acquired in the cohort month."
+        meta:
+          metrics:
+            avg_cohort_size:
+              type: average
+              label: "Avg Cohort Size"
+              round: 0
+            max_cohort_size:
+              type: max
+              label: "Largest Cohort"
+      - name: active_customers
+        description: "Customers still active in this period."
+        meta:
+          metrics:
+            sum_active:
+              type: sum
+              label: "Active Customers"
+      - name: retention_rate
+        description: "Fraction of cohort still active in this period."
+        meta:
+          metrics:
+            avg_retention:
+              type: average
+              label: "Avg Retention Rate"
+              format: "percent"
+              round: 1
+      - name: repeat_purchase_rate
+        description: "Proportion of cohort who made 2+ purchases."
+        meta:
+          metrics:
+            avg_repeat_rate:
+              type: average
+              label: "Avg Repeat Purchase Rate"
+              format: "percent"
+              round: 1
+      - name: revenue_in_period
+        description: "Revenue generated by this cohort in this period."
+        meta:
+          metrics:
+            sum_cohort_revenue:
+              type: sum
+              label: "Cohort Revenue"
+              format: "gbp"
+      - name: avg_customer_ltv
+        description: "Average lifetime value per customer in this cohort."
+        meta:
+          metrics:
+            avg_ltv:
+              type: average
+              label: "Avg Cohort LTV"
+              format: "gbp"
+              round: 2
+
+  # ══════════════════════════════════════════════════════
+  # TRADING — Seasonal Performance (Clothing)
+  # ══════════════════════════════════════════════════════
+  - name: mart_trading__seasonal_performance
+    description: >
+      Seasonal collection performance by department. This is how clothing brands
+      think about time — in SS/AW collections, not calendar months.
+      Grain: one row per (collection_tag × department).
+    meta:
+      label: "Trading - Seasonal Performance"
+    columns:
+      - name: collection_tag
+        description: "Season collection code (e.g. SS17, AW18)."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: string
+            label: "Collection"
+      - name: order_season
+        description: "Season: spring_summer or autumn_winter."
+        meta:
+          dimension:
+            type: string
+            label: "Season"
+      - name: department
+        description: "Clothing department."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: string
+            label: "Department"
+      - name: is_seasonal
+        description: "Whether this department has seasonal demand."
+        meta:
+          dimension:
+            type: boolean
+            label: "Is Seasonal?"
+      - name: units_sold
+        description: "Total units sold."
+        meta:
+          metrics:
+            total_units:
+              type: sum
+              label: "Units Sold"
+      - name: unique_customers
+        description: "Unique customers purchasing."
+        meta:
+          dimension:
+            hidden: true
+          metrics:
+            total_customers:
+              type: sum
+              label: "Unique Customers"
+      - name: total_revenue
+        description: "Total revenue for this department in this collection."
+        meta:
+          metrics:
+            sum_revenue:
+              type: sum
+              label: "Total Revenue"
+              format: "gbp"
+      - name: avg_unit_price
+        description: "Average price per unit."
+        meta:
+          metrics:
+            avg_price:
+              type: average
+              label: "Avg Unit Price"
+              format: "gbp"
+              round: 2
+      - name: estimated_gross_margin
+        description: "Estimated gross margin based on category mapping."
+        meta:
+          metrics:
+            sum_margin:
+              type: sum
+              label: "Est. Gross Margin"
+              format: "gbp"
+      - name: margin_rate
+        description: "Estimated gross margin rate."
+        meta:
+          metrics:
+            avg_margin_rate:
+              type: average
+              label: "Avg Margin Rate"
+              format: "percent"
+      - name: revenue_share_in_collection
+        description: "This department's revenue share within its collection."
+        meta:
+          metrics:
+            avg_share:
+              type: average
+              label: "Revenue Share"
+              format: "percent"
+      - name: revenue_growth_rate
+        description: "Season-over-season revenue growth."
+        meta:
+          metrics:
+            avg_growth:
+              type: average
+              label: "Avg SoS Growth"
+              format: "percent"
+      - name: department_rank
+        description: "Department rank within collection by revenue."
+        meta:
+          dimension:
+            type: number
+            label: "Dept Rank"
+
+  # ══════════════════════════════════════════════════════
+  # OPERATIONS — Returns Analysis (Clothing)
+  # ══════════════════════════════════════════════════════
+  - name: mart_operations__returns
+    description: >
+      Returns analysis by department and delivery experience.
+      Clothing e-commerce has 20-40% return rates — every point matters.
+      Uses order cancellation as a return proxy.
+    meta:
+      label: "Operations - Returns"
+    columns:
+      - name: department
+        description: "Clothing department."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: string
+            label: "Department"
+      - name: collection_season
+        description: "Season: spring_summer, autumn_winter, or all_season."
+        meta:
+          dimension:
+            type: string
+            label: "Season"
+      - name: total_units
+        description: "Total units including returns."
+        meta:
+          metrics:
+            sum_units:
+              type: sum
+              label: "Total Units"
+      - name: returned_units
+        description: "Units returned/canceled."
+        meta:
+          metrics:
+            sum_returned:
+              type: sum
+              label: "Returned Units"
+      - name: return_rate
+        description: "Proportion of units returned."
+        meta:
+          metrics:
+            avg_return_rate:
+              type: average
+              label: "Return Rate"
+              format: "percent"
+              round: 1
+      - name: dissatisfaction_rate
+        description: "Proportion of reviewed orders with score <= 2."
+        meta:
+          metrics:
+            avg_dissatisfaction:
+              type: average
+              label: "Dissatisfaction Rate"
+              format: "percent"
+      - name: gross_revenue
+        description: "Total revenue before returns."
+        meta:
+          metrics:
+            sum_gross_revenue:
+              type: sum
+              label: "Gross Revenue"
+              format: "gbp"
+      - name: net_revenue
+        description: "Revenue after removing returns."
+        meta:
+          metrics:
+            sum_net_revenue:
+              type: sum
+              label: "Net Revenue"
+              format: "gbp"
+      - name: lost_margin_from_returns
+        description: "Estimated margin destroyed by returns."
+        meta:
+          metrics:
+            sum_lost_margin:
+              type: sum
+              label: "Lost Margin (Returns)"
+              format: "gbp"
+      - name: late_delivery_rate
+        description: "Proportion of orders delivered late."
+        meta:
+          metrics:
+            avg_late_rate:
+              type: average
+              label: "Late Delivery Rate"
+              format: "percent"
+      - name: return_rate_late_delivery
+        description: "Return rate for late-delivered orders."
+        meta:
+          metrics:
+            avg_late_return_rate:
+              type: average
+              label: "Return Rate (Late)"
+              format: "percent"
+      - name: return_rate_on_time_delivery
+        description: "Return rate for on-time orders."
+        meta:
+          metrics:
+            avg_ontime_return_rate:
+              type: average
+              label: "Return Rate (On-Time)"
+              format: "percent"
+      - name: avg_review_score
+        description: "Average review score for this department."
+        meta:
+          metrics:
+            avg_review:
+              type: average
+              label: "Avg Review"
+              round: 2
+      - name: recoverable_revenue_estimate
+        description: "Revenue recoverable if return rate matched best department."
+        meta:
+          metrics:
+            sum_recoverable:
+              type: sum
+              label: "Recoverable Revenue"
+              format: "gbp"
+
+  # ══════════════════════════════════════════════════════
+  # FINANCE — International Markets
+  # ══════════════════════════════════════════════════════
+  - name: mart_finance__market_performance
+    description: >
+      Market-level monthly performance. Tracks international expansion
+      trajectory with MoM/YoY growth, delivery quality by market.
+    meta:
+      label: "Finance - Market Performance"
+    columns:
+      - name: market_region
+        description: "Market region code."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: string
+            label: "Market Region"
+      - name: market_name
+        description: "Human-readable market name."
+        meta:
+          dimension:
+            type: string
+            label: "Market"
+      - name: currency_code
+        description: "Settlement currency for this market."
+        meta:
+          dimension:
+            type: string
+            label: "Currency"
+      - name: is_domestic
+        description: "Whether this is the home market."
+        meta:
+          dimension:
+            type: boolean
+            label: "Domestic?"
+      - name: order_month
+        description: "Truncated month."
+        tests:
+          - not_null
+        meta:
+          dimension:
+            type: date
+            label: "Month"
+            time_intervals: ['MONTH', 'QUARTER', 'YEAR']
+      - name: order_count
+        description: "Orders in this market/month."
+        meta:
+          metrics:
+            total_orders:
+              type: sum
+              label: "Total Orders"
+      - name: unique_customers
+        description: "Unique customers in this market/month."
+        meta:
+          metrics:
+            total_customers:
+              type: sum
+              label: "Unique Customers"
+      - name: gmv
+        description: "Gross Merchandise Value."
+        meta:
+          metrics:
+            total_gmv:
+              type: sum
+              label: "Total GMV"
+              format: "gbp"
+            avg_monthly_gmv:
+              type: average
+              label: "Avg Monthly GMV"
+              format: "gbp"
+      - name: aov
+        description: "Average order value for this market."
+        meta:
+          metrics:
+            avg_market_aov:
+              type: average
+              label: "Avg AOV"
+              format: "gbp"
+              round: 2
+      - name: gmv_share
+        description: "This market's share of total GMV."
+        meta:
+          metrics:
+            avg_gmv_share:
+              type: average
+              label: "GMV Share"
+              format: "percent"
+      - name: international_revenue_share
+        description: "Proportion of total revenue from international markets."
+        meta:
+          metrics:
+            avg_intl_share:
+              type: average
+              label: "International Revenue Share"
+              format: "percent"
+      - name: mom_growth_rate
+        description: "Month-over-month GMV growth rate."
+        meta:
+          metrics:
+            avg_mom_growth:
+              type: average
+              label: "Avg MoM Growth"
+              format: "percent"
+      - name: yoy_growth_rate
+        description: "Year-over-year GMV growth rate."
+        meta:
+          metrics:
+            avg_yoy_growth:
+              type: average
+              label: "Avg YoY Growth"
+              format: "percent"
+      - name: avg_days_to_deliver
+        description: "Average delivery days for this market."
+        meta:
+          metrics:
+            avg_delivery:
+              type: average
+              label: "Avg Delivery Days"
+              round: 1
+      - name: on_time_delivery_rate
+        description: "Proportion delivered on time in this market."
+        meta:
+          metrics:
+            avg_on_time:
+              type: average
+              label: "On-Time Rate"
+              format: "percent"
+      - name: new_customer_rate
+        description: "Proportion of customers who are new."
+        meta:
+          metrics:
+            avg_new_rate:
+              type: average
+              label: "New Customer Rate"
+              format: "percent"

@@ -1,0 +1,128 @@
+version: 2
+
+models:
+  - name: stg_olist__orders
+    description: >
+      Cleaned and renamed orders from the Olist platform.
+      One row per order. Timestamps are cast from strings to proper timestamp types.
+    columns:
+      - name: order_id
+        description: "Primary key — unique order identifier."
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Session-level customer ID. Join to stg_olist__customers for the true unique customer."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_olist__customers')
+              field: customer_id
+      - name: order_status
+        description: "Current order status."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved']
+      - name: ordered_at
+        description: "Timestamp when the order was placed."
+        tests:
+          - not_null
+
+  - name: stg_olist__customers
+    description: >
+      Customer records. Important modelling decision: customer_id is session-level (1 per order),
+      while customer_unique_id is the true unique customer. All downstream LTV and cohort
+      analysis must use customer_unique_id.
+    columns:
+      - name: customer_id
+        description: "Session-level customer ID (primary key of this table, FK from orders)."
+        tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        description: "True unique customer identifier — use this for all cross-order analysis."
+        tests:
+          - not_null
+
+  - name: stg_olist__order_items
+    description: >
+      Line-item detail for each order. An order may contain multiple items,
+      each potentially from a different seller. item_total = item_price + freight_value.
+    columns:
+      - name: order_id
+        description: "Foreign key to stg_olist__orders."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_olist__orders')
+              field: order_id
+      - name: product_id
+        description: "Foreign key to stg_olist__products."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_olist__products')
+              field: product_id
+      - name: item_price
+        description: "Unit price of the item in BRL."
+        tests:
+          - not_null
+
+  - name: stg_olist__products
+    description: "Product catalogue with category and physical dimensions."
+    columns:
+      - name: product_id
+        description: "Unique product identifier."
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_olist__payments
+    description: >
+      Payment records per order. An order can have multiple payment rows
+      (e.g. split across credit card and voucher). Sum payment_value by order_id
+      to get the total paid.
+    columns:
+      - name: order_id
+        description: "Foreign key to stg_olist__orders."
+        tests:
+          - not_null
+      - name: payment_type
+        description: "Payment method."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
+      - name: payment_value
+        description: "Value of this payment in BRL."
+        tests:
+          - not_null
+
+  - name: stg_olist__reviews
+    description: "Customer reviews. One review per order."
+    columns:
+      - name: review_id
+        description: "Unique review identifier."
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Foreign key to stg_olist__orders."
+        tests:
+          - not_null
+      - name: review_score
+        description: "Customer rating from 1 (worst) to 5 (best)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+
+  - name: stg_olist__sellers
+    description: "Seller records with geographic information."
+    columns:
+      - name: seller_id
+        description: "Unique seller identifier."
+        tests:
+          - unique
+          - not_null

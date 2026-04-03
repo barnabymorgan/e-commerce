@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: int_orders_enriched
+    description: >
+      Wide order-grain table joining orders with customer, aggregated items,
+      aggregated payments, and reviews. This is the central fact table that
+      all downstream marts read from.
+
+      Grain: one row per order_id.
+
+      Key design decisions:
+        - Items and payments are pre-aggregated to the order grain to prevent fan-out
+        - Uses customer_unique_id (not customer_id) for downstream customer analysis
+        - Delivery performance metrics are calculated here to avoid repetition in marts
+    columns:
+      - name: order_id
+        description: "Primary key."
+        tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        description: "True unique customer identifier for cross-order analysis."
+        tests:
+          - not_null
+      - name: order_total
+        description: "Total order value (items + freight) in BRL."
+      - name: review_score
+        description: "Customer satisfaction score (1-5). Null if no review submitted."
+
+  - name: int_order_items_enriched
+    description: >
+      Item-grain fact table enriched with product, clothing, and market dimensions.
+      Unlike int_orders_enriched (order-grain), this preserves item-level detail
+      for department, season, and market analysis.
+
+      Grain: one row per order line item.
+
+      Key design decisions:
+        - Joins seed_category_mapping to translate Olist categories into clothing departments and seasons
+        - Joins seed_market_mapping to assign market regions (simulating Passenger's international structure)
+        - Derives collection_tag (SS17, AW18 etc) from order date to enable season-over-season comparisons
+        - Calculates estimated_margin using typical_margin_pct from the category mapping
+        - Uses order_status as a return proxy (production would use Shopify refund data)
+    columns:
+      - name: order_id
+        description: "Foreign key to orders."
+        tests:
+          - not_null
+      - name: product_id
+        description: "Foreign key to products."
+        tests:
+          - not_null
+      - name: department
+        description: "Clothing department mapped from product category."
+        tests:
+          - not_null
+      - name: collection_tag
+        description: "Season collection code (e.g. SS17, AW18). Derived from order date."
+      - name: market_region
+        description: "Market region code from seed_market_mapping."
+      - name: is_returned
+        description: "Return proxy based on order cancellation status."

@@ -1,0 +1,25 @@
+ecommerce_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'ecommerce.duckdb'
+      schema: main
+      threads: 4
+    ci:
+      type: duckdb
+      path: 'ecommerce.duckdb'
+      schema: main
+      threads: 4
+    # ── MotherDuck (cloud DuckDB for Lightdash) ─────
+    # Setup:
+    #   1. Sign up at https://app.motherduck.com (free tier = 10GB)
+    #   2. Copy your access token from Settings
+    #   3. export MOTHERDUCK_TOKEN=your_token_here
+    #   4. dbt seed --target motherduck && dbt run --target motherduck
+    #   5. Connect Lightdash to MotherDuck using the same token
+    motherduck:
+      type: duckdb
+      path: 'md:ecommerce_analytics'
+      schema: main
+      threads: 4

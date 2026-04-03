@@ -1,0 +1,28 @@
+state,market_region,market_name,currency_code,is_domestic
+SP,domestic,Brazil - Southeast,BRL,true
+RJ,domestic,Brazil - Southeast,BRL,true
+MG,domestic,Brazil - Southeast,BRL,true
+ES,domestic,Brazil - Southeast,BRL,true
+RS,europe,UK & Europe,GBP,false
+SC,europe,UK & Europe,GBP,false
+PR,europe,UK & Europe,GBP,false
+BA,north_america,North America,USD,false
+PE,north_america,North America,USD,false
+CE,north_america,North America,USD,false
+MA,north_america,North America,USD,false
+PA,apac,Asia Pacific,AUD,false
+AM,apac,Asia Pacific,AUD,false
+GO,domestic,Brazil - Central,BRL,true
+DF,domestic,Brazil - Central,BRL,true
+MT,domestic,Brazil - Central,BRL,true
+MS,domestic,Brazil - Central,BRL,true
+PI,rest_of_world,Rest of World,USD,false
+RN,rest_of_world,Rest of World,USD,false
+PB,rest_of_world,Rest of World,USD,false
+AL,rest_of_world,Rest of World,USD,false
+SE,rest_of_world,Rest of World,USD,false
+TO,rest_of_world,Rest of World,USD,false
+RO,rest_of_world,Rest of World,USD,false
+AC,rest_of_world,Rest of World,USD,false
+AP,rest_of_world,Rest of World,USD,false
+RR,rest_of_world,Rest of World,USD,false
